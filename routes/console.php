@@ -36,5 +36,6 @@ Artisan::command('system:verify-backup', function (EncryptedDatabaseBackup $back
 })->purpose('Decrypt the latest backup into a temporary database and run an integrity check');
 
 Schedule::command('system:backup')->dailyAt('02:00')->withoutOverlapping()->onOneServer();
+Schedule::command('locations:sync')->dailyAt('01:00')->withoutOverlapping()->onOneServer();
 Schedule::command('system:verify-backup')->monthlyOn(1, '03:00')->withoutOverlapping()->onOneServer();
 Schedule::command('privacy:enforce-retention --apply')->monthlyOn(1, '04:00')->withoutOverlapping()->onOneServer();

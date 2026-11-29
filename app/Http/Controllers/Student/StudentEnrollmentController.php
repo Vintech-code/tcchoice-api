@@ -89,19 +89,6 @@ class StudentEnrollmentController extends Controller
             ]);
         }
 
-        $availability = ProgrammeAvailability::query()
-            ->where('programme_id', $validated['enrolledProgrammeId'])
-            ->first();
-        $isChangingToClosed = $availability !== null
-            && ! $availability->is_enrollment_open
-            && $existing?->enrolled_programme_id !== $validated['enrolledProgrammeId'];
-
-        if ($isChangingToClosed) {
-            throw ValidationException::withMessages([
-                'enrolledProgrammeId' => ['This programme is currently marked as full and closed for new enrollment.'],
-            ]);
-        }
-
         $uploadedFile = $request->file('corFile');
         $hasFileAfterSave = $uploadedFile !== null || ($existing?->cor_file_path !== null && Storage::disk('local')->exists($existing->cor_file_path));
 

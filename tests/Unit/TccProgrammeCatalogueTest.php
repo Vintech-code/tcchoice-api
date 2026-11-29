@@ -72,7 +72,7 @@ class TccProgrammeCatalogueTest extends TestCase
     }
 
     #[Test]
-    public function it_preserves_the_approved_catalogue_with_psg_informed_profiles_and_one_pending_programme(): void
+    public function it_preserves_the_approved_catalogue_with_psg_and_research_informed_profiles(): void
     {
         $catalogue = json_decode(
             file_get_contents(resource_path('data/tcc-programme-catalogue-v1.json')),
@@ -83,7 +83,7 @@ class TccProgrammeCatalogueTest extends TestCase
         $programmes = $catalogue['programmes'];
 
         $this->assertSame('approved_current_scope', $catalogue['catalogue_status']);
-        $this->assertSame(4, $catalogue['catalogue_version']);
+        $this->assertSame(5, $catalogue['catalogue_version']);
         $this->assertSame('2026-2027', $catalogue['academic_year']);
         $this->assertSame(['R', 'I', 'A', 'S', 'E', 'C'], $catalogue['riasec_dimensions']);
         $this->assertCount(13, $programmes);
@@ -119,29 +119,41 @@ class TccProgrammeCatalogueTest extends TestCase
             ['S', 'I', 'R'],
             ['C', 'I', 'S'],
             ['I', 'S', 'A'],
-            [],
+            ['S', 'E', 'I'],
             ['S', 'R', 'E'],
         ], array_column($programmes, 'riasec_profile'));
         $this->assertCount(
-            11,
+            12,
             collect($programmes)
                 ->pluck('riasec_profile')
                 ->filter()
                 ->map(static fn (array $profile): string => implode('', $profile))
                 ->unique()
                 ->values(),
-            'The workbook records 11 distinct ordered three-code profiles; English and Filipino share SAI.',
+            'The catalogue records 12 distinct ordered three-code profiles; English and Filipino share SAI.',
         );
 
         foreach ($programmes as $programme) {
-            $expectedStatus = $programme['id'] === 'bs-community-development'
-                ? 'pending_authoritative_psg_basis'
+            $isCommunityDevelopment = $programme['id'] === 'bs-community-development';
+            $expectedStatus = $isCommunityDevelopment
+                ? 'research_informed_analytical_classification'
                 : 'psg_informed_analytical_classification';
             $this->assertSame($expectedStatus, $programme['riasec_profile_status']);
-            $this->assertSame('PSG-MATRIX-2026-09-10', $programme['profile_version']);
+            $this->assertSame(
+                $isCommunityDevelopment
+                    ? 'RESEARCH-INFORMED-BSCD-SEI-2026-11-29'
+                    : 'PSG-MATRIX-2026-09-10',
+                $programme['profile_version'],
+            );
             $this->assertNotEmpty($programme['profile_rationale']);
-            $this->assertNull($programme['profile_approved_by']);
-            $this->assertNull($programme['profile_approved_on']);
+            if ($isCommunityDevelopment) {
+                $this->assertSame('Capstone adviser', $programme['profile_approved_by']);
+                $this->assertSame('2026-11-29', $programme['profile_approved_on']);
+                $this->assertCount(8, $programme['profile_sources']);
+            } else {
+                $this->assertNull($programme['profile_approved_by']);
+                $this->assertNull($programme['profile_approved_on']);
+            }
         }
     }
 

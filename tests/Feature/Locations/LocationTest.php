@@ -6,6 +6,7 @@ use App\Models\Barangay;
 use App\Models\Role;
 use App\Models\StudentProfile;
 use App\Models\User;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Cache;
@@ -62,6 +63,19 @@ class LocationTest extends TestCase
         $this->assertSame($ids, Barangay::pluck('id', 'code')->all());
         $this->assertDatabaseCount('regions', 1);
         $this->assertDatabaseCount('barangays', 2);
+    }
+
+    public function test_location_sync_is_scheduled_for_automatic_catalogue_recovery(): void
+    {
+        $events = app(Schedule::class)->events();
+        $locationSync = collect($events)->first(
+            fn ($event): bool => str_contains($event->command ?? '', 'locations:sync'),
+        );
+
+        $this->assertNotNull($locationSync);
+        $this->assertSame('0 1 * * *', $locationSync->expression);
+        $this->assertTrue($locationSync->withoutOverlapping);
+        $this->assertTrue($locationSync->onOneServer);
     }
 
     public function test_bad_ancestry_rolls_back_every_table_and_sync_version(): void

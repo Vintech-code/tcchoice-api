@@ -92,7 +92,7 @@ class StudentEnrollmentTest extends TestCase
             ->assertJsonValidationErrors(['enrolledProgrammeId']);
     }
 
-    public function test_admin_can_mark_programme_full_and_student_cannot_enroll_in_it(): void
+    public function test_admin_can_mark_programme_full_and_student_can_still_declare_enrollment_in_it(): void
     {
         Storage::fake('local');
         $admin = $this->userWithRole(RoleSlug::Admin);
@@ -114,8 +114,9 @@ class StudentEnrollmentTest extends TestCase
                 'studentIdNumber' => '2026001111',
                 'corFile' => $file,
             ], ['Accept' => 'application/json'])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['enrolledProgrammeId']);
+            ->assertCreated()
+            ->assertJsonPath('data.enrollment.enrolledProgrammeId', 'bs-information-technology')
+            ->assertJsonPath('data.enrollment.verificationStatus', 'pending');
     }
 
     public function test_admin_reports_computes_enrollment_alignment_statistics(): void

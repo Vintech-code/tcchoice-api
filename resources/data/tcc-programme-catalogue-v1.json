@@ -1,7 +1,7 @@
 {
     "schema_version": 3,
     "catalogue_id": "tcc-programme-catalogue",
-    "catalogue_version": 4,
+    "catalogue_version": 5,
     "catalogue_status": "approved_current_scope",
     "scope_approved_on": "2026-08-07",
     "academic_year": "2026-2027",
@@ -219,12 +219,54 @@
             "short_label": "BS Community Development",
             "majors": null,
             "major_confirmation_status": "not_specified",
-            "riasec_profile": [],
-            "riasec_profile_status": "pending_authoritative_psg_basis",
-            "profile_version": "PSG-MATRIX-2026-09-10",
-            "profile_rationale": "Classification is pending because no corresponding authoritative PSG was supplied. No RIASEC code or match percentage is assigned while the programme source is being processed.",
-            "profile_approved_by": null,
-            "profile_approved_on": null
+            "riasec_profile": ["S", "E", "I"],
+            "riasec_profile_status": "research_informed_analytical_classification",
+            "profile_version": "RESEARCH-INFORMED-BSCD-SEI-2026-11-29",
+            "profile_rationale": "Adviser-reviewed researcher-proposed SEI classification based on TCC programme confirmation, Philippine official programme recognition, comparative Philippine BS Community Development curriculum evidence, and occupational-interest evidence. Social reflects community practice and facilitation; Enterprising reflects organising, advocacy, leadership, and programme coordination; Investigative reflects community research, needs assessment, monitoring, and evaluation. This is not an official CHED-issued, TCC-issued, or psychometrically validated RIASEC code.",
+            "profile_approved_by": "Capstone adviser",
+            "profile_approved_on": "2026-11-29",
+            "profile_sources": [
+                {
+                    "source_name": "Tagoloan Community College programme offerings",
+                    "source_url": "https://tcc.edu.ph/",
+                    "evidence_role": "Confirms that TCC offers Bachelor of Science in Community Development."
+                },
+                {
+                    "source_name": "Philippine Qualifications Register",
+                    "source_url": "https://pqf.gov.ph/PhQuaR/Qualifications?page=72",
+                    "evidence_role": "Confirms national recognition of the BS Community Development qualification; no exact PSG or CMO instrument is listed."
+                },
+                {
+                    "source_name": "CHED CMO No. 7, series of 2023",
+                    "source_url": "https://ched.gov.ph/wp-content/uploads/CMO-NO.-7-S.-2023.pdf",
+                    "evidence_role": "Lists Community Development under the Social Sciences priority-programme cluster; it is not used as a curriculum standard."
+                },
+                {
+                    "source_name": "UP Diliman Department of Community Development",
+                    "source_url": "https://cswcd.upd.edu.ph/department-of-community-development/",
+                    "evidence_role": "Comparative Philippine BSCD evidence for community practice, social action, extension service, development perspectives, methods, and fieldwork."
+                },
+                {
+                    "source_name": "UP Diliman BSCD curriculum revision",
+                    "source_url": "https://cswcd.upd.edu.ph/wp-content/uploads/2023/05/CSWCD_Bachelor-of-Science-in-Community-Development_148th-UPD-UC_2018May28_PA_2019Sept13.pdf",
+                    "evidence_role": "Comparative curriculum evidence for community organising, participatory planning and management, community development research, and field instruction."
+                },
+                {
+                    "source_name": "O*NET Social and Community Service Managers",
+                    "source_url": "https://www.onetonline.org/link/details/11-9151.00",
+                    "evidence_role": "Occupational-interest evidence for Enterprising, Social, and programme coordination activities."
+                },
+                {
+                    "source_name": "O*NET Community Health Workers",
+                    "source_url": "https://www.onetonline.org/link/details/21-1094.00",
+                    "evidence_role": "Occupational-interest evidence for Social work with supporting Enterprising and Investigative activities."
+                },
+                {
+                    "source_name": "O*NET Urban and Regional Planners",
+                    "source_url": "https://www.onetonline.org/link/summary/19-3051.00",
+                    "evidence_role": "Occupational-interest evidence for Investigative and Enterprising community-development planning activities."
+                }
+            ]
         },
         {
             "id": "bachelor-physical-education",

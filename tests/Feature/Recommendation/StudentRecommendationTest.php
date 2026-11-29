@@ -48,7 +48,7 @@ class StudentRecommendationTest extends TestCase
             ->getJson('/api/v1/student/programmes')
             ->assertOk()
             ->assertJsonPath('data.academicYear', '2026-2027')
-            ->assertJsonPath('data.catalogueVersion', 4)
+            ->assertJsonPath('data.catalogueVersion', 5)
             ->assertJsonCount(13, 'data.programmes')
             ->assertJsonPath('data.programmes.0.id', 'bs-information-technology');
 
@@ -221,7 +221,7 @@ class StudentRecommendationTest extends TestCase
         $this->assertDatabaseCount('recommendation_feedback', 0);
     }
 
-    public function test_configured_psg_informed_catalogue_ranks_classified_programmes_and_preserves_the_pending_programme(): void
+    public function test_configured_catalogue_ranks_psg_and_research_informed_programmes(): void
     {
         $role = Role::query()->firstOrCreate(
             ['slug' => RoleSlug::Student->value],
@@ -263,7 +263,7 @@ class StudentRecommendationTest extends TestCase
             ->assertJsonPath('data.recommendation.status', 'Proposed methodology')
             ->assertJsonPath('data.recommendation.ruleReference', 'PROPOSED-RIASEC-5-DENSE-RANKS')
             ->assertJsonPath('data.recommendation.totalEligible', 8)
-            ->assertJsonPath('data.recommendation.totalRanked', 12)
+            ->assertJsonPath('data.recommendation.totalRanked', 13)
             ->assertJsonPath('data.recommendation.canViewAll', false)
             ->assertJsonPath('data.recommendation.showingAll', true)
             ->assertJsonPath('data.recommendation.guidanceContentStatus', 'mixed_cmo_sourced_and_proposed')
@@ -274,10 +274,12 @@ class StudentRecommendationTest extends TestCase
             ->assertJsonPath('data.recommendation.courses.0.jobGrowth.status', 'not_published')
             ->assertJsonMissingPath('data.recommendation.courses.0.careerTrajectory')
             ->assertJsonCount(3, 'data.recommendation.courses.0.careerDirections')
-            ->assertJsonCount(12, 'data.recommendation.courses')
-            ->assertJsonCount(1, 'data.recommendation.pendingProgrammes')
-            ->assertJsonPath('data.recommendation.pendingProgrammes.0.name', 'BS Community Development')
-            ->assertJsonPath('data.recommendation.pendingProgrammes.0.status', 'classification_pending')
+            ->assertJsonCount(13, 'data.recommendation.courses')
+            ->assertJsonCount(0, 'data.recommendation.pendingProgrammes')
+            ->assertJsonFragment([
+                'id' => 'bs-community-development',
+                'interestAreas' => ['S', 'E', 'I'],
+            ])
             ->assertJsonFragment([
                 'id' => 'bachelor-secondary-education-social-studies',
                 'interestAreas' => ['S', 'I', 'E'],
@@ -285,7 +287,13 @@ class StudentRecommendationTest extends TestCase
             ->assertJsonFragment(['eligibleForDeclaredGroup' => false]);
 
         $this->assertDatabaseCount('recommendation_runs', 1);
-        $this->assertSame($student->getKey(), RecommendationRun::query()->firstOrFail()->user_id);
+        $run = RecommendationRun::query()->firstOrFail();
+        $this->assertSame($student->getKey(), $run->user_id);
+        $communityDevelopment = collect($run->ranked_courses)
+            ->firstWhere('id', 'bs-community-development');
+        $this->assertIsArray($communityDevelopment);
+        $this->assertSame(['S', 'E', 'I'], $communityDevelopment['interestAreas']);
+        $this->assertSame(95.71, $communityDevelopment['match']);
     }
 
     public function test_three_code_engine_uses_dense_ranks_for_ties(): void
@@ -430,8 +438,8 @@ class StudentRecommendationTest extends TestCase
             ->getJson("/api/v1/student/recommendations/attempts/{$completed->getKey()}")
             ->assertOk()
             ->assertJsonPath('data.status', 'available')
-            ->assertJsonCount(12, 'data.recommendation.courses')
-            ->assertJsonCount(1, 'data.recommendation.pendingProgrammes');
+            ->assertJsonCount(13, 'data.recommendation.courses')
+            ->assertJsonCount(0, 'data.recommendation.pendingProgrammes');
 
         $this->actingAs($otherStudent)
             ->getJson("/api/v1/student/recommendations/attempts/{$completed->getKey()}")
