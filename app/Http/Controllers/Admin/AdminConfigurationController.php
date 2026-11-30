@@ -13,6 +13,57 @@ use Illuminate\Validation\ValidationException;
 
 final class AdminConfigurationController extends Controller
 {
+    public function saveProgrammeMedia(Request $request, string $programme, TccProgrammeCatalogueRepository $catalogues): JsonResponse
+    {
+        $validated = $request->validate([
+            'cover_image_url' => ['nullable', 'string', 'max:2048'],
+            'logo_image_url' => ['nullable', 'string', 'max:2048'],
+            'description' => ['sometimes', 'required', 'string', 'max:3000'],
+            'learning_areas' => ['sometimes', 'required', 'array', 'min:1', 'max:20'],
+            'learning_areas.*' => ['required', 'string', 'max:200'],
+            'career_directions' => ['sometimes', 'required', 'array', 'min:1', 'max:20'],
+            'career_directions.*' => ['required', 'string', 'max:200'],
+            'source' => ['required_with:description,learning_areas,career_directions', 'string', 'max:500'],
+        ]);
+        foreach (array_intersect_key($validated, array_flip(['cover_image_url', 'logo_image_url'])) as $field => $url) {
+            $kind = $field === 'cover_image_url' ? 'cover' : 'logo';
+            if ($url !== null && ! preg_match('#^/storage/programme-media/'.preg_quote($programme, '#').'/'.$kind.'/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp)$#i', $url)) {
+                throw ValidationException::withMessages(['media' => 'The image must belong to this programme.']);
+            }
+        }
+
+        $version = DB::transaction(function () use ($request, $programme, $catalogues, $validated): ConfigurationVersion {
+            ConfigurationVersion::query()->where('kind', 'catalogue')->lockForUpdate()->get();
+            $current = $catalogues->current();
+            $index = collect($current['programmes'])->search(fn (array $item): bool => $item['id'] === $programme);
+            abort_if($index === false, 404);
+            $media = array_intersect_key($validated, array_flip(['cover_image_url', 'logo_image_url']));
+            $guidance = array_intersect_key($validated, array_flip(['description', 'learning_areas', 'career_directions']));
+            $current['programmes'][$index] = array_merge($current['programmes'][$index], $media);
+            if ($guidance !== []) {
+                $previous = $current['programmes'][$index]['admin_guidance'] ?? [];
+                $current['programmes'][$index]['admin_guidance'] = array_merge($previous, $guidance, ['source' => $validated['source'], 'updated_at' => now()->toAtomString()]);
+            }
+            $this->validatePayload('catalogue', $current, $catalogues->current());
+            ConfigurationVersion::query()->where('kind', 'catalogue')->where('status', 'published')->update(['status' => 'archived']);
+            $version = ConfigurationVersion::query()->create([
+                'kind' => 'catalogue',
+                'version' => ((int) ConfigurationVersion::query()->where('kind', 'catalogue')->max('version')) + 1,
+                'status' => 'published',
+                'academic_year' => $current['academic_year'] ?? null,
+                'payload' => $current,
+                'created_by' => $request->user()->getKey(),
+                'published_by' => $request->user()->getKey(),
+                'published_at' => now(),
+            ]);
+            $this->audit($request, 'configuration.published', $version, null, ['changedProgrammeCount' => 1]);
+
+            return $version;
+        });
+
+        return response()->json(['data' => $this->payload($version->load(['creator:id,name', 'publisher:id,name']))]);
+    }
+
     public function index(
         string $kind,
         TccProgrammeCatalogueRepository $catalogues,

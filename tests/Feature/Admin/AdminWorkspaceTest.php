@@ -9,6 +9,7 @@ use App\Models\RecommendationFeedback;
 use App\Models\RecommendationRun;
 use App\Models\Role;
 use App\Models\RoleSlug;
+use App\Models\StudentEnrollment;
 use App\Models\StudentProfile;
 use App\Models\StudentSavedProgramme;
 use App\Models\User;
@@ -81,9 +82,48 @@ class AdminWorkspaceTest extends TestCase
 
         $this->getJson('/api/v1/admin/overview')->assertUnauthorized();
         $this->getJson('/api/v1/admin/feedback')->assertUnauthorized();
+        $this->getJson('/api/v1/admin/student-notifications')->assertUnauthorized();
         $this->actingAs($student)->getJson('/api/v1/admin/overview')->assertForbidden();
         $this->actingAs($student)->getJson('/api/v1/admin/feedback')->assertForbidden();
+        $this->actingAs($student)->getJson('/api/v1/admin/student-notifications')->assertForbidden();
         $this->actingAs($admin)->getJson("/api/v1/admin/students/{$admin->getKey()}")->assertNotFound();
+    }
+
+    public function test_student_notifications_expose_cor_identity_and_keep_feedback_anonymous(): void
+    {
+        $student = $this->userWithRole(RoleSlug::Student);
+        $run = $this->createRecommendation($student, $this->completedSession($student));
+        $enrollment = StudentEnrollment::query()->create([
+            'user_id' => $student->getKey(),
+            'enrolled_programme_id' => 'bs-information-technology',
+            'declared_at' => now()->subHour()->startOfSecond(),
+            'verification_status' => 'pending',
+        ]);
+        $feedback = RecommendationFeedback::query()->create([
+            'user_id' => $student->getKey(),
+            'recommendation_run_id' => $run->getKey(),
+            'programme_id' => 'bs-information-technology',
+            'rating' => 5,
+            'comment' => 'Private Student comment',
+        ]);
+
+        $this->actingAs($this->userWithRole(RoleSlug::Admin))->getJson('/api/v1/admin/student-notifications')
+            ->assertOk()->assertExactJson(['data' => [
+                'cor' => ['count' => 1, 'latestAt' => $enrollment->fresh()->declared_at->toAtomString()],
+                'corItems' => [[
+                    'studentId' => $student->getKey(),
+                    'studentName' => $student->name,
+                    'photoUrl' => null,
+                    'status' => 'pending',
+                    'occurredAt' => $enrollment->fresh()->declared_at->toAtomString(),
+                ]],
+                'feedback' => ['count' => 1, 'latestAt' => $feedback->fresh()->updated_at->toAtomString()],
+            ]]);
+
+        $enrollment->update(['verification_status' => 'verified']);
+        $this->getJson('/api/v1/admin/student-notifications')->assertOk()
+            ->assertJsonPath('data.cor', ['count' => 0, 'latestAt' => null])
+            ->assertJsonPath('data.corItems.0.status', 'verified');
     }
 
     public function test_recommendation_feedback_report_publishes_the_latest_comment_without_student_identity(): void

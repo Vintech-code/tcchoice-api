@@ -45,6 +45,7 @@ class TccProgrammeCatalogueRepository
 
             $editable = array_intersect_key($programme, array_flip([
                 'career_opportunities',
+                'admin_guidance',
                 'cover_image_url', 'logo_image_url',
                 'cover_image_position', 'logo_image_position',
             ]));
@@ -60,6 +61,10 @@ class TccProgrammeCatalogueRepository
                 'job_growth' => $market['job_growth'] ?? $outlook['defaults']['job_growth'] ?? null,
                 'outlook_version' => $outlook['policy_version'] ?? 'unknown',
             ]);
+
+            if (is_array($merged['admin_guidance'] ?? null)) {
+                $merged = array_merge($merged, array_intersect_key($merged['admin_guidance'], array_flip(['description', 'learning_areas', 'career_directions'])));
+            }
 
             foreach (['cover_image_url', 'logo_image_url'] as $field) {
                 if (is_string($merged[$field] ?? null) && preg_match('#^https?://localhost(?::\d+)?(/storage/.+)$#', $merged[$field], $matches)) {
@@ -79,6 +84,7 @@ class TccProgrammeCatalogueRepository
         $publishedProgrammes = collect($published['programmes'] ?? [])->keyBy('id');
         $editableFields = array_flip([
             'career_opportunities',
+            'admin_guidance',
             'cover_image_url',
             'logo_image_url',
             'cover_image_position',

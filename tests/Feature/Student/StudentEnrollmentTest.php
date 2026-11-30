@@ -70,6 +70,8 @@ class StudentEnrollmentTest extends TestCase
 
         $this->actingAs($student)->get('/api/v1/enrollment-cor/'.$student->getKey())->assertOk();
         $this->actingAs($admin)->get('/api/v1/enrollment-cor/'.$student->getKey())->assertOk();
+        $this->getJson('/api/v1/admin/students/'.$student->getKey())->assertOk()
+            ->assertJsonPath('data.enrollment.enrolledProgrammeName', 'BS Criminology');
         $this->actingAs($otherStudent)->get('/api/v1/enrollment-cor/'.$student->getKey())->assertForbidden();
 
         $this->actingAs($admin)

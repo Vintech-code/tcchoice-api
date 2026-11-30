@@ -140,10 +140,12 @@ Route::prefix('v1/admin')
         Route::get('/esco/occupations', [AdminEscoOccupationController::class, 'index'])->middleware('throttle:30,1');
         Route::get('/esco/occupation', [AdminEscoOccupationController::class, 'show'])->middleware('throttle:30,1');
         Route::post('/programmes/{programme}/media', [AdminProgrammeMediaController::class, 'store']);
+        Route::put('/programmes/{programme}/media', [AdminConfigurationController::class, 'saveProgrammeMedia']);
         Route::get('/reports', [AdminWorkspaceController::class, 'reports']);
         Route::get('/reports/enrollment-alignment.docx', [AdminWorkspaceController::class, 'downloadEnrollmentAlignmentReport']);
         Route::get('/feedback', [AdminWorkspaceController::class, 'feedback']);
         Route::get('/activity', [AdminWorkspaceController::class, 'activity']);
+        Route::get('/student-notifications', [AdminWorkspaceController::class, 'studentNotifications']);
         Route::get('/configurations/{kind}', [AdminConfigurationController::class, 'index']);
         Route::post('/configurations/{kind}', [AdminConfigurationController::class, 'store']);
         Route::put('/configurations/versions/{configurationVersion}', [AdminConfigurationController::class, 'update']);

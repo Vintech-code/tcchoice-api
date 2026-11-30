@@ -8,6 +8,7 @@ use App\Models\AdminAuditEvent;
 use App\Models\AssessmentSession;
 use App\Models\EntranceExaminationResult;
 use App\Models\ProgrammeAvailability;
+use App\Models\RecommendationFeedback;
 use App\Models\RecommendationRun;
 use App\Models\RoleSlug;
 use App\Models\StudentEnrollment;
@@ -218,10 +219,13 @@ final class AdminWorkspaceController extends Controller
         ]);
     }
 
-    public function student(User $student): JsonResponse
+    public function student(User $student, TccProgrammeCatalogueRepository $catalogues): JsonResponse
     {
         abort_unless($student->roles()->where('slug', RoleSlug::Student->value)->exists(), 404);
         $student->loadMissing(['studentProfile', 'enrollment']);
+        $enrolledProgramme = $student->enrollment
+            ? collect($catalogues->current()['programmes'])->firstWhere('id', $student->enrollment->enrolled_programme_id)
+            : null;
 
         $attempts = $student->assessmentSessions()
             ->with(['recommendationRun', 'entranceExaminationResult'])
@@ -249,6 +253,7 @@ final class AdminWorkspaceController extends Controller
                 'savedProgrammeCount' => $student->savedProgrammes()->count(),
                 'enrollment' => $student->enrollment ? [
                     'enrolledProgrammeId' => $student->enrollment->enrolled_programme_id,
+                    'enrolledProgrammeName' => $enrolledProgramme['display_name'] ?? null,
                     'studentIdNumber' => $student->enrollment->student_id_number,
                     'corReference' => $student->enrollment->cor_reference,
                     'hasCorFile' => $student->enrollment->cor_file_path !== null,
@@ -529,6 +534,39 @@ final class AdminWorkspaceController extends Controller
                 $validated['to'] ?? null,
             ),
         ]);
+    }
+
+    public function studentNotifications(): JsonResponse
+    {
+        $cor = StudentEnrollment::query()->where('verification_status', 'pending')
+            ->selectRaw('COUNT(*) as total, MAX(declared_at) as latest')->toBase()->first();
+        $feedback = RecommendationFeedback::query()
+            ->selectRaw('COUNT(*) as total, MAX(updated_at) as latest')->toBase()->first();
+        $corItems = StudentEnrollment::query()
+            ->with(['user:id,name,google_avatar_url', 'user.studentProfile:user_id,photo_path,updated_at'])
+            ->orderByRaw('COALESCE(verified_at, declared_at) DESC')
+            ->orderByDesc('id')
+            ->limit(10)
+            ->get()
+            ->map(static function (StudentEnrollment $enrollment): array {
+                $student = $enrollment->user;
+
+                return [
+                    'studentId' => $student->getKey(),
+                    'studentName' => $student->name,
+                    'photoUrl' => $student->studentProfile?->photo_path
+                        ? '/api/v1/profile-photos/'.$student->getKey().'?v='.$student->studentProfile->updated_at?->getTimestamp()
+                        : $student->google_avatar_url,
+                    'status' => $enrollment->verification_status,
+                    'occurredAt' => ($enrollment->verified_at ?? $enrollment->declared_at)->toAtomString(),
+                ];
+            });
+
+        return response()->json(['data' => [
+            'cor' => ['count' => (int) $cor->total, 'latestAt' => $cor->latest ? CarbonImmutable::parse($cor->latest)->toAtomString() : null],
+            'corItems' => $corItems,
+            'feedback' => ['count' => (int) $feedback->total, 'latestAt' => $feedback->latest ? CarbonImmutable::parse($feedback->latest)->toAtomString() : null],
+        ]]);
     }
 
     public function activity(Request $request): JsonResponse
