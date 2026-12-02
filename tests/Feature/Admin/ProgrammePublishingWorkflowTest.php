@@ -13,17 +13,16 @@ class ProgrammePublishingWorkflowTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_programme_guidance_save_requires_source_and_keeps_protected_facts(): void
+    public function test_programme_guidance_saves_without_source_and_keeps_protected_facts(): void
     {
         $this->actingAs($this->admin());
         $url = '/api/v1/admin/programmes/bs-information-technology/media';
-        $this->putJson($url, ['description' => 'Updated description'])->assertUnprocessable();
-        $this->putJson($url, ['description' => 'Updated description', 'learning_areas' => ['Computing'], 'career_directions' => ['Developer'], 'source' => 'TCC curriculum', 'display_name' => 'Invalid name'])->assertOk();
+        $this->putJson($url, ['description' => 'Updated description', 'learning_areas' => ['Computing'], 'career_directions' => ['Developer'], 'display_name' => 'Invalid name'])->assertOk();
         $programme = collect($this->app->make(TccProgrammeCatalogueRepository::class)->current()['programmes'])->firstWhere('id', 'bs-information-technology');
         $this->assertSame('Updated description', $programme['description']);
         $this->assertSame(['Computing'], $programme['learning_areas']);
         $this->assertSame(['Developer'], $programme['career_directions']);
-        $this->assertSame('TCC curriculum', $programme['admin_guidance']['source']);
+        $this->assertArrayNotHasKey('source', $programme['admin_guidance']);
         $this->assertSame('BS Information Technology', $programme['display_name']);
     }
 

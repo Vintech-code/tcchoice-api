@@ -23,7 +23,6 @@ final class AdminConfigurationController extends Controller
             'learning_areas.*' => ['required', 'string', 'max:200'],
             'career_directions' => ['sometimes', 'required', 'array', 'min:1', 'max:20'],
             'career_directions.*' => ['required', 'string', 'max:200'],
-            'source' => ['required_with:description,learning_areas,career_directions', 'string', 'max:500'],
         ]);
         foreach (array_intersect_key($validated, array_flip(['cover_image_url', 'logo_image_url'])) as $field => $url) {
             $kind = $field === 'cover_image_url' ? 'cover' : 'logo';
@@ -42,7 +41,8 @@ final class AdminConfigurationController extends Controller
             $current['programmes'][$index] = array_merge($current['programmes'][$index], $media);
             if ($guidance !== []) {
                 $previous = $current['programmes'][$index]['admin_guidance'] ?? [];
-                $current['programmes'][$index]['admin_guidance'] = array_merge($previous, $guidance, ['source' => $validated['source'], 'updated_at' => now()->toAtomString()]);
+                unset($previous['source']);
+                $current['programmes'][$index]['admin_guidance'] = array_merge($previous, $guidance, ['updated_at' => now()->toAtomString()]);
             }
             $this->validatePayload('catalogue', $current, $catalogues->current());
             ConfigurationVersion::query()->where('kind', 'catalogue')->where('status', 'published')->update(['status' => 'archived']);

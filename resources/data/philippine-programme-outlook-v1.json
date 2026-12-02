@@ -48,7 +48,7 @@
             "duration": { "status": "ched_psg", "display": "4 years", "source_name": "CHED CMO No. 40, series of 2017", "source_url": "https://ched.gov.ph/2017-ched-memorandum-orders/" }
         },
         "bs-community-development": {
-            "duration": { "status": "needs_tcc_confirmation", "display": "Confirm with TCC", "source_name": "CHED issuances", "source_url": "https://ched.gov.ph/issuances/", "note": "A matching current CHED PSG was not located for the exact TCC programme title." }
+            "duration": { "status": "owner_reported", "display": "4 years", "source_name": "Repository owner", "note": "Duration supplied by the repository owner; an exact TCC curriculum or CHED PSG has not been provided." }
         },
         "bachelor-physical-education": {
             "duration": { "status": "ched_psg", "display": "4 years", "source_name": "CHED CMO No. 80, series of 2017", "source_url": "https://ched.gov.ph/2017-ched-memorandum-orders/" }

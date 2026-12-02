@@ -229,7 +229,7 @@ class AssessmentSessionController extends Controller
         abort_unless($assessmentSession->status === 'result_available', 404, 'Assessment result is not available for this attempt.');
 
         return response()->json([
-            'data' => $presenter->present($assessmentSession),
+            'data' => $presenter->present($assessmentSession, includeRecommendations: true),
         ]);
     }
 

@@ -3,11 +3,12 @@
 namespace App\Services\Assessment;
 
 use App\Models\AssessmentSession;
+use App\Services\Recommendation\ProgrammeRankPresenter;
 
 final class ResultCardPresenter
 {
     /** @return array<string, mixed> */
-    public function present(AssessmentSession $session): array
+    public function present(AssessmentSession $session, bool $includeRecommendations = false): array
     {
         $session->loadMissing(['user:id,name,email', 'entranceExaminationResult']);
 
@@ -45,12 +46,40 @@ final class ResultCardPresenter
             'profileVariantVersion' => $profileVariants['version'],
             'profileVariants' => $profileVariants['variants'],
             'dimensions' => $dimensions,
+            ...($includeRecommendations ? ['recommendations' => $this->recommendations($session)] : []),
             'scoringVersion' => $scoringVersion,
             'guidanceVersion' => $guidanceVersion,
             'disclaimer' => 'This assessment result reflects self-reported interest alignment and researcher-proposed guidance rules. It does not constitute official admission or an institutional guarantee by Tanauan City College.',
             'shareToken' => $session->share_token,
             'sharedAt' => $session->shared_at?->toAtomString(),
         ];
+    }
+
+    /** @return list<array{name: string, rank: int, match: int|float}> */
+    private function recommendations(AssessmentSession $session): array
+    {
+        $run = $session->loadMissing('recommendationRun')->recommendationRun;
+        if ($run === null) {
+            return [];
+        }
+
+        $courses = (new ProgrammeRankPresenter)->dense($run->ranked_courses ?? []);
+        $recommendations = [];
+        foreach ($courses as $course) {
+            if ($course['rank'] > $run->default_count) {
+                break;
+            }
+            if (! isset($course['name'], $course['match'])) {
+                continue;
+            }
+            $recommendations[] = [
+                'name' => $course['name'],
+                'rank' => $course['rank'],
+                'match' => $course['match'],
+            ];
+        }
+
+        return $recommendations;
     }
 
     /** @return array<int, array{code: 'R'|'I'|'A'|'S'|'E'|'C', label: string, value: int}> */

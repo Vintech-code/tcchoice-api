@@ -80,6 +80,12 @@ class StudentRecommendationTest extends TestCase
             ->assertJsonPath('data.contentStatus', 'ched_psg_sourced')
             ->assertJsonPath('data.contentSource.source_name', 'CHED CMO No. 40, series of 2017')
             ->assertJsonPath('data.duration.display', '4 years');
+
+        $this->getJson('/api/v1/student/programmes/bs-community-development')
+            ->assertOk()
+            ->assertJsonPath('data.duration.display', '4 years')
+            ->assertJsonPath('data.duration.status', 'owner_reported')
+            ->assertJsonPath('data.duration.source_name', 'Repository owner');
     }
 
     public function test_programme_catalogue_requires_student_access_and_returns_not_found_for_unknown_records(): void

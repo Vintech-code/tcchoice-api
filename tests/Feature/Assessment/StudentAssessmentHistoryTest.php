@@ -143,6 +143,23 @@ class StudentAssessmentHistoryTest extends TestCase
             ],
         ]);
 
+        $session->recommendationRun()->create([
+            'user_id' => $student->getKey(),
+            'catalogue_reference' => 'TEST-CATALOGUE',
+            'rule_reference' => 'TEST-RULE',
+            'entrance_examination_snapshot' => [],
+            'methodology_status' => 'proposed',
+            'default_count' => 2,
+            'total_eligible' => 4,
+            'ranked_courses' => [
+                ['rank' => 1, 'name' => 'Programme A', 'match' => 92],
+                ['rank' => 3, 'name' => 'Programme B', 'match' => 85.5],
+                ['rank' => 3, 'name' => 'Programme C', 'match' => 85.5],
+                ['rank' => 4, 'name' => 'Programme D', 'match' => 70],
+            ],
+            'generated_at' => now(),
+        ]);
+
         $shareResponse = $this->actingAs($student)
             ->postJson("/api/v1/student/assessments/riasec/sessions/{$session->getKey()}/share")
             ->assertOk()
@@ -162,13 +179,19 @@ class StudentAssessmentHistoryTest extends TestCase
             ->assertJsonPath('data.formattedTopCode', 'R-I-A')
             ->assertJsonCount(6, 'data.dimensions')
             ->assertJsonCount(3, 'data.topDimensions')
+            ->assertJsonMissingPath('data.recommendations')
             ->assertJsonMissing(['answers' => []]);
 
         // Student's private card endpoint
         $this->actingAs($student)
             ->getJson("/api/v1/student/assessments/riasec/sessions/{$session->getKey()}/card")
             ->assertOk()
-            ->assertJsonPath('data.topCode', 'RIA');
+            ->assertJsonPath('data.topCode', 'RIA')
+            ->assertJsonPath('data.recommendations', [
+                ['name' => 'Programme A', 'rank' => 1, 'match' => 92],
+                ['name' => 'Programme B', 'rank' => 2, 'match' => 85.5],
+                ['name' => 'Programme C', 'rank' => 2, 'match' => 85.5],
+            ]);
     }
 
     public function test_another_student_cannot_access_private_result_card(): void
